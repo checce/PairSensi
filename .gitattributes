@@ -1,0 +1,7 @@
+* -text
+*.md text eol=lf
+*.R text eol=lf
+*.Rmd text eol=lf
+*.cff text eol=lf
+pairsensi text eol=lf
+*.rds binary

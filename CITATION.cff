@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+message: "If you use PairSensi, cite this software release."
+title: "PairSensi"
+abstract: "Donor-pairing sensitivity analysis for single-cell differential expression"
+type: software
+authors:
+  - name: "Single-cell Audit Pilot"
+version: "0.1.1"
+repository-code: "https://github.com/checce/PairSensi"
+url: "https://github.com/checce/PairSensi/releases/tag/v0.1.1"
+license: MIT

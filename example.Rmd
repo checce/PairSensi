@@ -1,0 +1,34 @@
+---
+title: "PairSensi synthetic walkthrough"
+output: github_document
+---
+
+This example keeps the counts and treatment labels fixed while exchanging the donor labels of two stimulated samples. It produces two point fits with a shared reference family. To replay an existing synthetic run, set `PAIRSENSI_EXAMPLE_OUTPUT` and `PAIRSENSI_EXAMPLE_PIN` before knitting. Otherwise knitting creates a temporary output and runs the two mappings.
+
+```{r setup, message=FALSE}
+root <- normalizePath(dirname(knitr::current_input(dir = TRUE)), winslash = "/")
+env <- new.env()
+for (name in c("kernel", "portable")) sys.source(file.path(root, "R", paste0(name, ".R")), env)
+output <- Sys.getenv("PAIRSENSI_EXAMPLE_OUTPUT")
+pin <- Sys.getenv("PAIRSENSI_EXAMPLE_PIN")
+if (!nzchar(output)) {
+  output <- tempfile("pairsensi-example-")
+  pin <- env$batch50_run(file.path(root, "example", "request"), output)
+}
+tables <- env$batch50_read(output, pin)
+```
+
+## Fit coverage and candidate sensitivity
+
+```{r coverage}
+knitr::kable(tables[["fit-coverage.tsv"]])
+registry <- tables[["scenario-registry.tsv"]]
+knitr::kable(registry[c("id", "reference", "point_slots", "bounds_status")])
+```
+
+```{r candidates}
+candidates <- tables[["candidate-summary.tsv"]]
+knitr::kable(as.data.frame(table(candidates$point_status, candidates$status)))
+```
+
+The tested family includes 120 of the 122 synthetic genes. The candidate changes are conditional on these two mappings and a single numerical environment. No numerical interval certification is available from these point fits.

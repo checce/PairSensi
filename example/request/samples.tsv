@@ -1,0 +1,17 @@
+unit_id	count_column	condition
+U16	C16	stim
+U15	C15	stim
+U14	C14	stim
+U13	C13	stim
+U12	C12	stim
+U11	C11	stim
+U10	C10	stim
+U09	C09	stim
+U08	C08	ctrl
+U07	C07	ctrl
+U06	C06	ctrl
+U05	C05	ctrl
+U04	C04	ctrl
+U03	C03	ctrl
+U02	C02	ctrl
+U01	C01	ctrl
