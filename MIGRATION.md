@@ -1,5 +1,5 @@
-# Compatibility with earlier requests
+# Migration
 
-Version 0.1.1 accepts the same five-file point requests and verified interval bundles as the local v0.1.0 build. The public release adds object import examples and a second synthetic pairing demonstration. Existing sealed point runs can be read using their original manifest SHA-256.
+The earlier study work name was scPairAudit. PairSensi preserves the Batch 50 five-file point request and optional evidence formats, using absolute or current-directory-relative paths for the independent launcher. An intact Batch 50 point publication can move as a directory and be verified with its original manifest SHA-256. Research verification remains available through the original repository entry points.
 
-For older interval bundles using paths relative to a study checkout, make each declared path relative to the copied bundle, include per-fit external verification records and calculate a new manifest digest. Retain the original bundle and digest. See [BOUNDS.md](BOUNDS.md).
+A Batch 41 interval bundle uses repository-relative manifest paths. For a portable copy, make all manifest and source declaration paths relative to the copied bundle, add per-fit external verification records and recalculate the manifest hash. Retain the original bundle and hash. The study checkout includes a zero-fit local conversion of the sealed Lawlor demonstration under the Batch 53 entry point.

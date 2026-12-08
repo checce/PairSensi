@@ -3,7 +3,10 @@ R	4.4.1	runtime	GPL-2 or GPL-3
 edgeR	4.4.2	run	GPL (>= 2)
 statmod	1.5.1	run	GPL-2 or GPL-3
 digest	0.6.37	run, read, report-bounds and example verification	GPL (>= 2)
-limma	3.62.2	edgeR dependency	GPL (>= 2)
+limma	3.62.2	limma-voom backend and edgeR dependency	GPL (>= 2)
+DESeq2	1.46.0	optional DESeq2 Wald backend	LGPL (>= 3)
+SummarizedExperiment	1.36.0	optional pseudobulk object input	Artistic-2.0
+SingleCellExperiment	1.28.1	optional single-cell object input	Artistic-2.0
 locfit	1.5-9.12	edgeR dependency	GPL (>= 2)
 knitr	1.50	optional Rmd walkthrough	GPL
-rmarkdown	2.30	optional Rmd rendering	GPL-3
+rmarkdown	2.30	vignette and optional Rmd rendering	GPL-3

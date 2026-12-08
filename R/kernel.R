@@ -169,14 +169,13 @@ mapping_validate_contract <- function(contract) {
   axis <- contract$axis
   sets <- contract$maps
   provenance <- contract$provenance
-  require <- ibv_require
-  require(identical(names(axis), c("unit_id", "count_column")) && mapping_keys(axis$unit_id) &&
+  ibv_require(identical(names(axis), c("unit_id", "count_column")) && mapping_keys(axis$unit_id) &&
     mapping_keys(axis$count_column) && mapping_keys(contract$count_columns) &&
     setequal(axis$count_column, contract$count_columns) && mapping_sha(contract$count_sha256) &&
     mapping_keys(contract$genes) && mapping_keys(contract$donors) && length(contract$donors) >= 2L &&
     nrow(axis) == 2L * length(contract$donors) && identical(contract$contrast, mapping_contrast) &&
     identical(contract$ranking, mapping_ranking), "Invalid fixed unit, donor, count, gene or model axis")
-  require(is.list(sets) && mapping_keys(names(sets)) && !anyDuplicated(tolower(names(sets))) &&
+  ibv_require(is.list(sets) && mapping_keys(names(sets)) && !anyDuplicated(tolower(names(sets))) &&
     identical(names(provenance), c("id", "locator")) && mapping_keys(provenance$id) &&
     setequal(provenance$id, names(sets)) && !anyNA(provenance$locator) &&
     all(nzchar(trimws(provenance$locator)) & !grepl("[\t\r\n]", provenance$locator)) &&
@@ -191,7 +190,7 @@ mapping_validate_contract <- function(contract) {
     (contract$type == "artificial" || contract$reference_status != "designated"),
     "Invalid mapping registry, completeness or reference declaration")
   canonical <- lapply(sets, function(m) {
-    require(identical(names(m), c("unit_id", "count_column", "donor", "condition")) &&
+    ibv_require(identical(names(m), c("unit_id", "count_column", "donor", "condition")) &&
       mapping_keys(m$unit_id) && mapping_keys(m$count_column) &&
       setequal(m$unit_id, axis$unit_id) && identical(m$count_column[match(axis$unit_id, m$unit_id)], axis$count_column) &&
       is.character(m$donor) && is.character(m$condition) && !anyNA(m$donor) && !anyNA(m$condition) &&
@@ -201,7 +200,7 @@ mapping_validate_contract <- function(contract) {
     m$donor <- m$unit_id[m$condition == "ctrl"][match(m$donor, m$donor[m$condition == "ctrl"])]
     mapping_signature(m, "unit_id")
   })
-  require(!anyDuplicated(unlist(canonical)), "Mapping registry duplicates a donor pairing")
+  ibv_require(!anyDuplicated(unlist(canonical)), "Mapping registry duplicates a donor pairing")
   axis$position <- match(axis$count_column, contract$count_columns)
   list(axis = mapping_signature(axis, "unit_id"),
     designs = vapply(sets, mapping_signature, "", key = "unit_id"))
@@ -273,8 +272,7 @@ mapping_rank_hull <- function(bounds) {
 }
 
 mapping_validate_fit <- function(fit, contract, signatures, id) {
-  require <- ibv_require
-  require(identical(fit$id, id) && identical(fit$count_sha256, contract$count_sha256) &&
+  ibv_require(identical(fit$id, id) && identical(fit$count_sha256, contract$count_sha256) &&
     identical(fit$axis_sha256, signatures$axis) &&
     identical(fit$mapping_sha256, unname(signatures$designs[id])) &&
     identical(fit$contrast, contract$contrast) && identical(fit$ranking, contract$ranking),
@@ -282,7 +280,7 @@ mapping_validate_fit <- function(fit, contract, signatures, id) {
   point <- fit$point
   bounds <- fit$bounds
   fields <- c("unshrunk", "P", "beta_lo", "beta_hi", "p_lo", "p_hi")
-  require(identical(names(point), c("gene_id", fields[1:2])) &&
+  ibv_require(identical(names(point), c("gene_id", fields[1:2])) &&
     identical(names(bounds), c("gene_id", fields[3:6])) &&
     all(vapply(c(point[-1L], bounds[-1L]), function(z) is.numeric(z) && all(is.finite(z)), TRUE)) &&
     mapping_keys(point$gene_id) && mapping_keys(bounds$gene_id) &&
@@ -291,7 +289,7 @@ mapping_validate_fit <- function(fit, contract, signatures, id) {
   genes <- sort(contract$genes, method = "radix")
   point <- point[match(genes, point$gene_id), ]
   bounds <- bounds[match(genes, bounds$gene_id), ]
-  require(all(bounds$beta_lo <= point$unshrunk & point$unshrunk <= bounds$beta_hi &
+  ibv_require(all(bounds$beta_lo <= point$unshrunk & point$unshrunk <= bounds$beta_hi &
     0 <= bounds$p_lo & bounds$p_lo <= point$P & point$P <= bounds$p_hi & bounds$p_hi <= 1),
     paste("Point lies outside fit bounds for", id))
   list(point = point, bounds = bounds, hull = mapping_rank_hull(bounds))

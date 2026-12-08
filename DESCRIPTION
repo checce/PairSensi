@@ -1,0 +1,37 @@
+Package: PairSensi
+Type: Package
+Title: Donor Pairing Sensitivity Analysis for Pseudobulk Expression
+Version: 2.0.0
+Authors@R: person(given = "Yong-Qi", family = "Yu", role = c("aut", "cre"),
+    email = "yqyongqi5@gmail.com")
+URL: https://github.com/checce/PairSensi
+BugReports: https://github.com/checce/PairSensi/issues
+Description: Audits how alternative donor pairings affect directed candidate
+    lists in paired pseudobulk differential expression. Generates single-swap
+    scenarios, optionally screens them using expression and technical
+    information, and compares edgeR, limma-voom and DESeq2 point fits with
+    fixed counts, condition labels, reference filtering and exposure.
+License: MIT + file LICENSE
+Encoding: UTF-8
+Depends: R (>= 4.4.0)
+Imports:
+    digest,
+    edgeR (>= 4.4.0),
+    limma,
+    statmod,
+    stats,
+    utils
+Suggests:
+    BiocStyle,
+    DESeq2,
+    knitr,
+    Matrix,
+    rmarkdown,
+    S4Vectors,
+    SingleCellExperiment,
+    SummarizedExperiment,
+    testthat (>= 3.0.0)
+VignetteBuilder: knitr
+biocViews: RNASeq, SingleCell, DifferentialExpression, QualityControl
+Config/testthat/edition: 3
+RoxygenNote: 7.3.3

@@ -1,0 +1,17 @@
+^\.Rbuildignore$
+^pairsensi(\.cmd|\.R)?$
+^example($|\.Rmd$)
+^BOUNDS\.md$
+^QUICKSTART\.md$
+^MIGRATION\.md$
+^NOTICE\.md$
+^DISTRIBUTION\.txt$
+^DEPENDENCIES\.tsv$
+^SOURCES\.tsv$
+^CITATION\.cff$
+^inst/CITATION\.cff$
+^\.gitattributes$
+^LICENSE\.md$
+^REFERENCE\.md$
+^docs$
+^examples$

@@ -1,0 +1,141 @@
+---
+title: "Fixed-count donor-pairing audits with PairSensi"
+author: "Single-cell Audit Pilot"
+output: BiocStyle::html_document
+vignette: >
+  %\VignetteIndexEntry{Fixed-count donor-pairing audits with PairSensi}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+## Design the audit
+
+PairSensi quantifies how plausible donor pairings affect a directed
+differential-expression shortlist. Start with raw pseudobulk counts for one
+comparable cell population, one physical unit per donor and arm, and a
+reference pairing. Each mapping reassigns donor labels while preserving the
+physical count columns and their condition labels.
+
+```{r setup, message=FALSE}
+library(PairSensi)
+request <- system.file("extdata", "request", package = "PairSensi")
+counts <- readRDS(file.path(request, "counts.rds"))
+samples <- read.delim(file.path(request, "samples.tsv"))
+maps <- read.delim(file.path(request, "mappings.tsv"))
+ref <- maps[maps$id == "reference", ]
+samples$donor <- ref$donor[match(samples$unit_id, ref$unit_id)]
+samples <- samples[match(colnames(counts), samples$count_column), ]
+rownames(samples) <- samples$count_column
+head(samples)
+```
+
+The matrix interface takes these two objects directly. A
+`SummarizedExperiment` stores the inputs in the `counts` assay and `colData`.
+A pseudobulk `SingleCellExperiment` can be used the same way. For a
+cell-level SCE, subset to one comparable population and pass `aggregate_by`
+naming the physical unit column in `colData`. PairSensi sums raw counts once
+and checks that donor, condition, and selected group labels agree within
+each physical unit.
+
+```{r object, message=FALSE}
+have_se <- requireNamespace("SummarizedExperiment", quietly = TRUE)
+if (have_se) {
+    se <- SummarizedExperiment::SummarizedExperiment(
+        assays = list(counts = counts), colData = samples
+    )
+}
+backends <- c("edgeR", "limma-voom")
+if (requireNamespace("DESeq2", quietly = TRUE)) {
+    backends <- c(backends, "DESeq2")
+}
+```
+
+## Generate swaps and compare backends
+
+With matrix or object input, `all-single-swaps` starts from the reference and
+enumerates exchanges in the stimulus arm. This example caps the set at two
+swaps using a fixed seed. Remove the cap for full enumeration. Use
+`mode = "within-group"` and `group_col` to restrict swaps to units sharing a
+recorded technical group.
+
+```{r audit, message=FALSE}
+if (have_se) {
+    audit <- pairsensi_audit(se, backends = backends, max_swaps = 2, seed = 217)
+} else {
+    audit <- pairsensi_audit(counts, samples, backends = backends,
+        max_swaps = 2, seed = 217)
+}
+audit
+head(audit$cross_backend_agreement)
+```
+
+The reference design defines the gene family with edgeR's `filterByExpr`.
+The filtered matrix and TMM effective library sizes are shared across
+scenarios. edgeR fits robust quasi-likelihood models. limma-voom uses the
+same exposure and robust empirical-Bayes moderation. DESeq2 uses exposure
+scaled to geometric mean one and unshrunk paired Wald results with Cook
+replacement, Cook cutoff and independent filtering disabled. The contrast
+is always `stim - ctrl`.
+
+```{r results}
+head(audit$mapping_results)
+head(audit$candidate_summary)
+audit$fit_coverage
+```
+
+The ranking uses absolute log2 fold change of at least 0.5, then raw P and
+gene ID, with at most 20 directed candidates per fit. BH q values are
+calculated over the shared family. Partial fits retain estimable point rows
+and mark their shortlist as undetermined. The cross-backend intersection
+requires at least two backends and two scenarios, with the same directed
+candidate in every shortlist and every fit complete.
+
+## Screen the reference pairing
+
+The illustration labels four synthetic features with HGNC sex-marker
+symbols and creates a reciprocal conflict. Use unfiltered raw counts with
+unambiguous gene symbols. At least three of the five Y markers plus XIST
+must be present. The screen checks the Y fraction of XIST plus Y reads and
+requires adequate counts and multiple Y markers for a Y-pattern call.
+Opposite-pattern swaps can produce reciprocal discordance. Same-sex
+mismatches remain possible, so use a broader swap set to audit general
+sensitivity. Optional fixed expression panels use reciprocal best
+correlations and a minimum gain. Reviewed technical evidence may also be
+supplied in a flags table.
+
+```{r screen}
+screen_counts <- counts
+rownames(screen_counts)[seq_len(4)] <- c("XIST", "RPS4Y1", "DDX3Y", "UTY")
+screen_counts[seq_len(4), ] <- 0
+screen_counts["XIST", ] <- 50
+screen_counts["XIST", c("C01", "C10")] <- 0
+screen_counts[c("RPS4Y1", "DDX3Y"), c("C01", "C10")] <- 10
+risk <- pairsensi_audit(screen_counts, samples, mode = "flagged-swaps")
+risk$screen_summary$settings
+subset(risk$screen_summary$edges, !is.na(id))
+```
+
+## Verify saved results and interpret numerical bounds
+
+For an existing five-file request, `pairsensi_audit(request_dir = request)`
+uses its declared mappings and verifies any declared attestations. The new
+CLI publishes the manifest and all fit outcomes.
+
+```sh
+pairsensi audit request audit-output --backends edgeR,limma-voom,DESeq2
+pairsensi read audit-output <printed-audit-manifest-sha256>
+pairsensi report-bounds external-bounds <independent-bundle-sha256> bounds-report
+```
+
+Retain the printed SHA-256 pin independently before moving or sharing the
+result directory. The last command evaluates an externally verified
+interval bundle conforming to the source project's `BOUNDS.md`. It
+propagates effect-threshold and rank-cutoff uncertainty. With a complete
+set and an eligible reference, a directed candidate is `robust` when
+certain in every mapping and `sensitive` when certain in at least one
+mapping and certainly absent in another. Otherwise the interval state is
+`undetermined`.
+
+```{r session}
+sessionInfo()
+```

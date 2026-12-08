@@ -3,7 +3,7 @@ title: "PairSensi synthetic walkthrough"
 output: github_document
 ---
 
-This example keeps the counts and treatment labels fixed while exchanging the donor labels of two stimulated samples. It produces two point fits with a shared reference family. To replay an existing synthetic run, set `PAIRSENSI_EXAMPLE_OUTPUT` and `PAIRSENSI_EXAMPLE_PIN` before knitting. Otherwise knitting creates a temporary output and runs the two mappings.
+This example keeps the counts and treatment labels fixed while exchanging the stimulus labels of two donor links. It produces two point fits with a shared reference family. To replay an existing synthetic run, set `PAIRSENSI_EXAMPLE_OUTPUT` and `PAIRSENSI_EXAMPLE_PIN` before knitting. Otherwise knitting creates a temporary output and runs the two mappings.
 
 ```{r setup, message=FALSE}
 root <- normalizePath(dirname(knitr::current_input(dir = TRUE)), winslash = "/")

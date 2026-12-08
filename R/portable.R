@@ -45,11 +45,12 @@ batch50_keys <- function(input, output) {
     "Output must be outside the input directory")
 }
 
-portable_manifest <- function(root, pin, stage) {
+portable_manifest <- function(root, pin, stage, kind = "Bounds") {
   portable_read_root(root, pin)
   index <- "manifest.tsv"
   copy <- batch50_snapshot(root, index, stage)
-  ibv_require(identical(copy$sha256, pin), "Unverified bounds manifest SHA-256")
+  ibv_require(identical(copy$sha256, pin),
+    paste("Unverified", tolower(kind), "manifest SHA-256"))
   manifest <- batch50_tsv(file.path(stage, index), c("path", "sha256"))
   ibv_require(portable_leaves(manifest$path) && !index %in% tolower(manifest$path) &&
     !anyNA(manifest$sha256) && all(grepl("^[0-9a-f]{64}$", manifest$sha256)),
@@ -57,7 +58,7 @@ portable_manifest <- function(root, pin, stage) {
   hashes <- batch50_snapshot(root, manifest$path, stage)
   ibv_require(identical(hashes, manifest) &&
     setequal(list.files(root, recursive = TRUE, all.files = TRUE), c(index, manifest$path)),
-    "Bounds bundle inventory or artifact SHA-256 disagrees")
+    paste(kind, "bundle inventory or artifact SHA-256 disagrees"))
   manifest
 }
 
@@ -95,7 +96,8 @@ portable_bounds <- function(root, pin, stage) {
     }
     data
   }
-  logical_index <- transform(manifest, path = paste0("bundle/", path))
+  logical_index <- manifest
+  logical_index$path <- paste0("bundle/", manifest$path)
   mapping_validate_evidence(contract, signatures$designs, "bundle", logical_index,
     paste0("bundle/", declarations), evidence_read)
   cases <- setNames(lapply(seq_along(ids), function(i)
@@ -113,7 +115,7 @@ portable_report_markdown <- function(stage, tables, mode) {
   if (mode == "interval") {
     states <- c("robust", "sensitive", "undetermined")
     lines <- c(lines, "Candidate states across the supplied mappings", "",
-      paste("- ", states, " — ", vapply(states, function(x) sum(result$status == x), 0L), sep = ""),
+      paste("- ", states, " \u2014 ", vapply(states, function(x) sum(result$status == x), 0L), sep = ""),
       "", paste("Confirmed reference displacements", sum(result$confirmed_reference_displacement)),
       "", "States use the submitted external verification, fixed mapping set and reference declarations.")
   } else {

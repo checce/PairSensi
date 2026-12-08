@@ -1,96 +1,77 @@
-# 🧬 PairSensi
+# PairSensi 2.0.0
 
-**PairSensi is an R tool that shows how a mix-up in sample labels can change which genes scientists choose to study next.**
+Donor-pairing sensitivity analysis for single-cell differential expression.
 
-Imagine taking blood samples from Alice and Bob before and after treatment. To see what changed for Alice, you compare her two samples. Now swap the names on the two *after* samples. Every measurement stays the same. Would the same genes still make your shortlist?
+## Install and run a fixed-count audit
 
-Give PairSensi the pairings you want to compare. It reruns the analysis of gene activity and shows which genes stay on the list, which drop out, and which take their place. You can explore a real output from synthetic data below, even without installing R.
-
-[👀 See an example](#see-an-example) · [🧪 Run the demo](#run-the-demo) · [📦 Download v0.1.1](https://github.com/checce/PairSensi/releases/download/v0.1.1/PairSensi-v0.1.1.zip) · [🔬 Use your own data](#use-your-own-data)
-
-```mermaid
-flowchart LR
-  subgraph ref["Original labels"]
-    A["Alice · before"] --> AA["Alice · after"]
-    B["Bob · before"] --> BB["Bob · after"]
-  end
-  subgraph alt["Swapped labels"]
-    C["Alice · before"] --> DD["Bob · after"]
-    D["Bob · before"] --> CC["Alice · after"]
-  end
-```
-
-The arrows show which samples are compared. Only the pairings change.
-
-<a id="see-an-example"></a>
-## 👀 What changes at the edge of a shortlist?
-
-Here is a synthetic experiment with eight people and two samples per person. The demo exchanges the donor labels of two treated samples (U09 and U10) and ranks genes again. A smaller rank means a gene appears nearer the top. The shortlist has 20 places.
-
-| Gene | Original rank | Swapped rank | What happened? |
-| --- | ---: | ---: | --- |
-| Synthetic027 | 1 | 1 | Stays at the top |
-| Synthetic016 | 20 | 21 | Leaves the shortlist |
-| Synthetic025 | 21 | 19 | Enters the shortlist |
-
-These names are invented. The ranks come from the demo below. Open **`demo-output/candidate-scenarios.tsv`** and filter `gene_id` to one of these names. Compare `rank_point` and `point_in` for the two mappings. A separate [worked example](example/report.md) uses the same counts and a different swap: all 20 members stay on the list, although 17 change rank.
-
-<a id="run-the-demo"></a>
-## 🧪 Run the demo
-
-1. Download and extract the [release ZIP](https://github.com/checce/PairSensi/releases/tag/v0.1.1). Open a terminal in the folder containing `pairsensi.R`.
-2. Install R and the analysis packages once. The verified environment uses R 4.4.1 and Bioconductor 3.20; see the [tested versions](DEPENDENCIES.tsv). In an **R console** with R 4.4:
+From the parent of a tagged checkout, run `R CMD build PairSensi` and
+`R CMD INSTALL PairSensi_2.0.0.tar.gz` after installing its dependencies.
+Install DESeq2 from Bioconductor to select its Wald backend.
 
 ```r
-install.packages("BiocManager", repos = "https://cloud.r-project.org")
-BiocManager::install(version = "3.20", ask = FALSE)
-BiocManager::install(c("edgeR", "statmod", "digest"), ask = FALSE)
+library(PairSensi)
+request <- system.file("extdata", "request", package = "PairSensi")
+result <- pairsensi_audit(request_dir = request, backends = c("edgeR", "limma-voom"))
+summary(result)
+head(result$cross_backend_agreement)
+vignette("PairSensi", package = "PairSensi")
 ```
 
-3. Choose your terminal below. No study data download is needed. Use fresh directory names if you repeat the demo. Save the manifest hash printed by `run`: `read` uses it to verify the output you are opening.
+Use `pairsensi audit <request-dir> <new-output-dir> --backends edgeR,limma-voom,DESeq2`
+for the same audit from a terminal. Add `--mode all-single-swaps`,
+`--mode within-group --group-col <column>`, or `--mode flagged-swaps` to
+generate scenarios from the reference. The default for a request directory
+uses its existing mappings. Retain the printed manifest pin independently
+and verify the published results with `read`.
 
-**Windows · PowerShell**
+The original CLI request and output protocols are documented below.
 
-```powershell
-$env:LC_ALL = ".UTF-8"
-Rscript --vanilla example/make-shortlist-demo.R demo-input
-.\pairsensi.cmd check
-$run = .\pairsensi.cmd run demo-input demo-output
-if ($LASTEXITCODE -ne 0) { throw "Fit failed" }
-$run
-$pin = [regex]::Match(($run -join " "), 'Manifest SHA-256: ([0-9a-f]{64})').Groups[1].Value
-.\pairsensi.cmd read demo-output $pin
-Rscript --vanilla example/verify.R demo-output $pin
-```
+Supply one dense integer pseudobulk count matrix, the fixed physical unit and condition axis, and the donor mappings you want to compare. PairSensi fits each complete pairing and reports which directed candidates change across the supplied mappings. It checks the recorded linkage and evidence files. The user or the cited upstream review determines sample identity and which alternatives belong in the analysis.
 
-**Linux · shell**
+## Start here
 
-```sh
-set -eu
-Rscript --vanilla example/make-shortlist-demo.R demo-input
-sh ./pairsensi check
-run=$(sh ./pairsensi run demo-input demo-output)
-printf '%s\n' "$run"
-pin=$(printf '%s\n' "$run" | sed -n 's/.*Manifest SHA-256: \([0-9a-f]\{64\}\).*/\1/p')
-sh ./pairsensi read demo-output "$pin"
-Rscript --vanilla example/verify.R demo-output "$pin"
-```
+Use the [Quickstart](QUICKSTART.md) with the five-file [synthetic request](example/request/) and its [worked report](example/report.md). The [re-runnable walkthrough](example.Rmd) includes a zero-fit replay option. The [validation script](example/verify.R) checks a sealed synthetic run.
 
-Look for **“Published 2 of 2 explicit mapping fits over 120 tested genes”** and the final **“Verified the synthetic fixture's fixed family and point-only candidate states.”** Open `fit-coverage.tsv` in the output directory first to check that both fits completed. The rank table above can be reconstructed from the same directory. `status = undetermined` refers to interval certification; the demo reports point estimates.
+`pairsensi.cmd` is the Windows launcher. `sh /path/to/PairSensi/pairsensi` is the POSIX launcher. Both accept arguments relative to your current directory or as absolute paths. `Rscript --vanilla /path/to/PairSensi/pairsensi.R` is an equivalent entry point. The output parent must exist and the output directory must be new and outside the input directory. Each publication uses a per-target lock and a staged rename. Preserve the printed manifest SHA-256 separately from the output. Inspect `fit-coverage.tsv` after each run for failed maps.
 
-<a id="use-your-own-data"></a>
-## 🔬 Use your own data
+## Request files
 
-| Starting point | Next step |
+TSVs use UTF-8, a header, the listed column order and tab delimiters. Stable keys are ASCII letters or digits followed by letters, digits, underscores, dots or hyphens. Use anonymous records you are authorized to store.
+
+| File | Contents |
 | --- | --- |
-| A gene-by-sample count matrix | Prepare a [five-file request](REFERENCE.md#request-files). Use one column per physical sample, complete donor pairs and two conditions. |
-| A Seurat v5 object | Follow the [Seurat import example](examples/import/README.md) to sum raw RNA counts by physical sample. |
-| A SingleCellExperiment object | Follow the [SingleCellExperiment import example](examples/import/README.md) to aggregate the raw counts assay. |
+| `counts.rds` | Base-R dense numeric matrix with unique gene row names and physical count column names. Values are finite nonnegative integers, each column has a positive library. |
+| `samples.tsv` | `unit_id,count_column,condition`. One fixed mapping between each physical unit and count column. Condition is `ctrl` or `stim`. |
+| `mappings.tsv` | `id,unit_id,donor`. One row per unit per mapping with one unit per donor per arm and at least two complete pairs. Maps share the donor set. Donor renaming alone does not create a new pairing. |
+| `provenance.tsv` | `id,locator`. One source locator or synthetic mapping description per map. |
+| `request.tsv` | `type,completeness,reference_id,reference_status,notes`. One row. Type is `artificial` or `source`, completeness is `complete` or `partial`, and reference status is `designated` (artificial), `independently_confirmed` (source) or `unconfirmed`. |
 
-For single-cell studies, choose the cell type of interest first. Summing gene counts across its cells for each donor and condition produces the *pseudobulk* samples used by PairSensi. You supply the original pairing and the plausible alternatives using sample records. With each mapping, the point workflow fits paired edgeR quasi-likelihood models to the same counts, filtered gene family and normalization factors. It reports fold changes, P values, BH-adjusted values and a signed Top-20 shortlist. A gene is eligible at an absolute unshrunk log₂ fold change of at least 0.5; eligible genes are ranked by raw P value.
+Optional `technical.tsv` uses `unit_id,preparation,capture_pool,sequencing_run` with blank values for unknowns. Optional `constraints.tsv` uses `field,required_relation,locator` for those three recorded fields with `matched` or `unmatched`. Coverage and actual arm combinations are reported with respect to the reference. Conflicts or unknowns can lower source qualification while valid complete designs still yield point fits.
 
-[Input and output reference](REFERENCE.md) · [Original fixture quickstart](QUICKSTART.md) · [R Markdown walkthrough](example.Rmd) · [Advanced: externally verified rank bounds](BOUNDS.md)
+Optional `attestations.tsv` uses `role,id,mapping_sha256,source,sha256,locator`. Source paths are below `evidence/` in the request. `complete_set` uses one shared record for all attested mappings and `independent_reference` identifies the stated reference with a different source hash. The map signature hashes `unit_id,count_column,donor,condition` in that order, sorted by ASCII `unit_id`, with tab separators, LF separators and no final LF. Absent claims' evidence downgrades completeness to `partial` or identity to `unconfirmed`. Declared evidence with a mismatched file or mapping hash fails validation.
 
-## 📖 Cite and reuse
+## Point results
 
-Cite **Single-cell Audit Pilot, PairSensi v0.1.1** using GitHub’s “Cite this repository” or [CITATION.cff](CITATION.cff). The source and synthetic examples are distributed under the [MIT License](LICENSE). [Release notes and checksum](https://github.com/checce/PairSensi/releases/tag/v0.1.1) · [Source and dependency notices](NOTICE.md)
+The designated reference design freezes the `filterByExpr` family. All mappings use the same filtered physical counts and TMM exposures. Each map uses robust edgeR QLF with the donor fixed effect and `stim - ctrl`. Output includes unshrunk log2 fold changes, raw P values and BH q values over the entire tested family. Signed candidates have absolute unshrunk effect at least 0.5 and are ordered by raw P then by gene key. The result includes up to 20 directed candidates per mapping. Failed fits remain in the supplied-map denominator and carry no point estimates. Numerical bounds and certified states are undetermined in these runs.
+
+`read` checks the independent manifest hash and every output leaf, then reconstructs derived tables from the sealed metadata, fit tables and frozen family. It requires `digest`, uses zero fits and needs no original count matrix. RDS inputs and receipts should come from a trusted source.
+
+## Interval results
+
+`report-bounds` accepts a separate, complete bundle of externally verified numerical intervals. Follow the [interval bundle specification](BOUNDS.md). Verified numerical bounds describe the candidate decisions within the supplied uncertainty and scenario definitions. The `robust`, `sensitive` and `undetermined` states do not estimate an error probability, a causal biological effect or real-world mispairing prevalence.
+
+## Dependencies and provenance
+
+See [DEPENDENCIES.tsv](DEPENDENCIES.tsv), the generated [source ledger](SOURCES.tsv), [migration notes](MIGRATION.md), [citation metadata](CITATION.cff) and [license notes](NOTICE.md). The [input reference](REFERENCE.md), [object import examples](examples/import/), and [v0.1.1 verification record](docs/verification.md) are also available in this repository.
+
+## Generate candidate swaps
+
+`generate-mappings <input-dir> <new-dir> --arm stim --mode all-single-swaps` builds a standard request from an existing reference mapping. A starter directory may instead contain standard samples.tsv and an optional counts.rds, with a separate `--metadata` TSV keyed by unit_id containing donor. Each donor must occur once in both arms. A complete declaration covers the enumerated artificial scenarios. The source sample identity remains a separate question.
+
+Use `--within-group age` with that column in the metadata to limit either mode. `--max-swaps 48 --seed 20261125` orders candidate unit-pair keys by the SHA-256 of the seed directly followed by the comma-joined byte-sorted physical unit IDs. Sampling and flagged requests declare partial coverage. candidate-sources.tsv lists selected units and evidence; provenance.tsv supplies per-mapping locators. With counts absent, supply the count matrix matching samples.tsv before running the fits.
+
+For `--mode flagged-swaps`, provide an unfiltered HGNC-symbol count matrix for the reciprocal sex-marker check, a reviewed `--flags` TSV (left, right, evidence; units in the selected arm), or both. An optional `--panel` TSV (gene, margin) applies an independently frozen soft panel and one gain threshold. Within each arm, each gene is centered and scaled with a 0.25 SD floor. An expression edge needs two reciprocal unique first matches and gains at both ends. Use a single comparable cell type and adequate coverage before applying a calibrated panel. The generator accepts zero selected candidates.
+
+The research checkout provides a conditional NB interval builder and paired-run comparison in [BOUNDS.md](BOUNDS.md).
+
+Keep candidate-units.tsv and generation-options.tsv with the original grouping, flags and panel inputs to replay a restricted set. generation-inputs.tsv records the hashes of explicitly supplied metadata, flags and panel. To check native and WSL runs from the research checkout, use `py -3.8 scripts/p1-tool-platforms.py <new-dir> <wsl-distro> <linux-Rscript> <linux-R-library>`. It runs both examples and verifies the mapping signatures, count axes and point tables.
